@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>折り返し連絡生成ツール</title>
+
+<!-- ファビコン（電話アイコン） -->
+<link rel="icon" type="image/png" sizes="16x16" href="phone-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="phone-32.png">
+
+<style>
+  body {
+    font-family: "Segoe UI", "Hiragino Sans", sans-serif;
+    background-color: #f5f5f5;
+    margin: 0;
+    padding: 40px;
+    color: #333;
+  }
+
+  h1 {
+    text-align: center;
+    color: #222;
+    margin-bottom: 30px;
+  }
+
+  .container {
+    background-color: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 30px;
+  }
+
+  .tab-container {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+
+  .tab {
+    padding: 10px 20px;
+    margin: 0 5px;
+    cursor: pointer;
+    border-radius: 8px;
+    background-color: #e0e0e0;
+    font-weight: bold;
+    transition: background-color 0.3s;
+  }
+
+  .tab.active {
+    background-color: #1976d2;
+    color: white;
+  }
+
+  label {
+    display: block;
+    margin-top: 15px;
+    font-weight: 600;
+  }
+
+  input, textarea {
+    width: 100%;
+    padding: 10px;
+    margin-top: 6px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 15px;
+  }
+
+  textarea {
+    resize: vertical;
+    height: 80px;
+  }
+
+  button {
+    margin-top: 20px;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.3s;
+  }
+
+  #generate { background-color: #1976d2; color: white; }
+  #generate:hover { background-color: #1565c0; }
+
+  #copy { background-color: #555; color: white; }
+  #copy:hover { background-color: #333; }
+
+  #clear { background-color: #bdbdbd; color: #222; }
+  #clear:hover { background-color: #9e9e9e; }
+
+  .output {
+    background-color: #fafafa;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    padding: 15px;
+    margin-top: 25px;
+    white-space: pre-wrap;
+    font-size: 15px;
+  }
+
+  .required {
+    color: #d32f2f;
+    font-weight: normal;
+    font-size: 14px;
+  }
+
+</style>
+</head>
+<body>
+
+<h1>東レACS 折り返し連絡生成ツール</h1>
+
+<div class="container">
+
+  <div class="tab-container">
+    <div class="tab active" id="template1-tab">通常テンプレート</div>
+    <div class="tab" id="template2-tab">社員指名テンプレート</div>
+  </div>
+
+  <label>会社名 <span class="required">※必須</span></label>
+  <input type="text" id="company" placeholder="例：東レACS株式会社">
+
+  <label>顧客名 <span class="required">※必須</span></label>
+  <input type="text" id="customer" placeholder="例：佐藤 雅彦">
+
+  <label>電話番号 <span class="required">※必須</span></label>
+  <input type="text" id="phone" placeholder="例：03-6327-7000">
+
+  <label>問題内容 <span class="required">※必須</span></label>
+  <textarea id="issue" placeholder="例：PM2が起動しない"></textarea>
+
+  <label>備考</label>
+  <textarea id="notes" placeholder="例：15:00までに折り返し希望"></textarea>
+
+  <label id="employee-label" style="display:none;">指名社員</label>
+  <input type="text" id="employee" placeholder="例：白井洋介" style="display:none;">
+
+  <button id="generate">生成</button>
+  <button id="copy">コピー</button>
+  <button id="clear">クリア</button>
+
+  <div class="output" id="output"></div>
+</div>
+
+<script>
+let currentTemplate = 1;
+
+const tabs = document.querySelectorAll(".tab");
+const output = document.getElementById("output");
+
+tabs.forEach(tab => {
+  tab.addEventListener("click", () => {
+    tabs.forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    currentTemplate = tab.id === "template1-tab" ? 1 : 2;
+    toggleEmployeeField();
+    generateText();
+  });
+});
+
+function toggleEmployeeField() {
+  const employeeLabel = document.getElementById("employee-label");
+  const employeeInput = document.getElementById("employee");
+  if (currentTemplate === 2) {
+    employeeLabel.style.display = "block";
+    employeeInput.style.display = "block";
+  } else {
+    employeeLabel.style.display = "none";
+    employeeInput.style.display = "none";
+  }
+}
+
+function generateText() {
+  const company = document.getElementById("company").value.trim();
+  const customer = document.getElementById("customer").value.trim();
+  const phone = document.getElementById("phone").value.trim();
+  const issue = document.getElementById("issue").value.trim();
+  const notes = document.getElementById("notes").value.trim();
+  const employee = document.getElementById("employee").value.trim();
+
+  if (!company || !customer || !phone || !issue) {
+    output.textContent = "※必須項目をすべて入力してください。";
+    return;
+  }
+
+  let text = "";
+  if (currentTemplate === 1) {
+    text =
+`${company}の${customer}様よりお問い合わせがありました。
+以下の番号に折り返しのお電話をしていただきたいです。
+TEL：${phone}
+お客様名：${customer}様
+問題：${issue}
+備考：${notes || "（特になし）"}`;
+  } else {
+    text =
+`${company}の${customer}様より${employee}宛にお問い合わせがありました。
+${employee}にて折り返しのお電話をお願いいたします。
+TEL：${phone}
+お客様名：${customer}様
+問題：${issue}
+備考：${notes || "（特になし）"}`;
+  }
+
+  output.textContent = text;
+}
+
+document.querySelectorAll("input, textarea").forEach(input => {
+  input.addEventListener("input", generateText);
+});
+
+document.getElementById("generate").addEventListener("click", generateText);
+
+document.getElementById("copy").addEventListener("click", () => {
+  navigator.clipboard.writeText(output.textContent);
+  alert("コピーしました。");
+});
+
+document.getElementById("clear").addEventListener("click", () => {
+  document.querySelectorAll("input, textarea").forEach(el => el.value = "");
+  output.textContent = "";
+});
+</script>
+
+</body>
+</html>
